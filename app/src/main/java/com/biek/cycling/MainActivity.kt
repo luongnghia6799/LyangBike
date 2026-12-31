@@ -257,7 +257,7 @@ private fun PreloadSplashOverlay(riderName: String) {
         ) {
             Image(
                 painter = painterResource(id = R.drawable.app_logo),
-                contentDescription = "Đạp Chiều",
+                contentDescription = "LyangBike",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(104.dp)
@@ -265,7 +265,7 @@ private fun PreloadSplashOverlay(riderName: String) {
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Đạp Chiều",
+                text = "LyangBike",
                 color = InkBlack,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,

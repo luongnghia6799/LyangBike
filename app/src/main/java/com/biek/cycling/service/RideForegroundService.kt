@@ -83,7 +83,7 @@ class RideForegroundService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val statusLabel = if (isPaused) "Đạp Chiều • Tạm dừng" else "Đạp Chiều • Đang đạp xe"
+            val statusLabel = if (isPaused) "LyangBike • Tạm dừng" else "LyangBike • Đang đạp xe"
             val metricsLine = String.format(
                 Locale.US,
                 "%.2f km  •  %.1f km/h",

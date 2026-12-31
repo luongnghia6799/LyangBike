@@ -82,11 +82,11 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = if (isTest) "Thông báo thử — Đạp Chiều" else "Đến giờ đạp xe buổi chiều rồi Cha ơi!"
-        val text = "Trời chiều mát mẻ, Cha nhớ mang bình nước và kiểm tra thời tiết trước khi xuất phát nhé."
+        val title = if (isTest) "Thông báo thử — LyangBike" else "Đến giờ đạp xe buổi chiều rồi!"
+        val text = "Trời chiều mát mẻ, nhớ mang bình nước và kiểm tra thời tiết trước khi xuất phát nhé."
 
         val notification = NotificationCompat.Builder(context, BiekApp.CHANNEL_REMINDER)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_bike)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
