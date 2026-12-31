@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,11 +114,18 @@ fun SafetySettingsScreen(
     var riderName by remember(settings.riderName) { mutableStateOf(settings.riderName) }
     var contactName by remember(settings.emergencyContactName) { mutableStateOf(settings.emergencyContactName) }
     var contactPhone by remember(settings.emergencyContactPhone) { mutableStateOf(settings.emergencyContactPhone) }
-    var githubRepo by remember(settings.githubRepo) { mutableStateOf(settings.githubRepo) }
-    var githubBranch by remember(settings.githubBranch) { mutableStateOf(settings.githubBranch) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     val scope = rememberCoroutineScope()
+
+    // Automatically check GitHub SHA in background when Settings opens
+    LaunchedEffect(Unit) {
+        if (updateResult == null && !isCheckingUpdate) {
+            isCheckingUpdate = true
+            updateResult = UpdateChecker.checkGitHubSha()
+            isCheckingUpdate = false
+        }
+    }
 
     val totalKm = rides.sumOf { it.distanceKm }
 
@@ -405,10 +413,21 @@ fun SafetySettingsScreen(
                         iconBg = RevoOrangeSoft,
                         iconTint = RevoOrange,
                         title = "Kiểm tra cập nhật",
-                        valuePreview = "v${BuildConfig.VERSION_NAME} • ${BuildConfig.GIT_SHA}",
+                        valuePreview = when {
+                            isCheckingUpdate -> "Đang kiểm tra..."
+                            updateResult is UpdateCheckResult.UpdateAvailable -> "Có bản mới!"
+                            else -> "v${BuildConfig.VERSION_NAME} • ${BuildConfig.GIT_SHA}"
+                        },
                         valueAccent = updateResult is UpdateCheckResult.UpdateAvailable,
                         onClick = {
                             activeDialog = ProfileDialogSection.UPDATE_CHECK
+                            if (!isCheckingUpdate) {
+                                isCheckingUpdate = true
+                                scope.launch {
+                                    updateResult = UpdateChecker.checkGitHubSha()
+                                    isCheckingUpdate = false
+                                }
+                            }
                         }
                     )
                 }
@@ -771,7 +790,7 @@ fun SafetySettingsScreen(
 
         ProfileDialogSection.UPDATE_CHECK -> {
             SettingsEditDialog(
-                title = "Kiểm tra cập nhật (GitHub)",
+                title = "Cập nhật LyangBike",
                 onDismiss = { activeDialog = null }
             ) {
                 Row(
@@ -792,59 +811,25 @@ fun SafetySettingsScreen(
                     )
                 }
 
-                OutlinedTextField(
-                    value = githubRepo,
-                    onValueChange = {
-                        githubRepo = it
-                        onUpdateSettings { s -> s.copy(githubRepo = it.trim()) }
-                    },
-                    label = { Text("Repo GitHub (VD: user/biek)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = githubBranch,
-                    onValueChange = {
-                        githubBranch = it
-                        onUpdateSettings { s -> s.copy(githubBranch = it.trim().ifBlank { "main" }) }
-                    },
-                    label = { Text("Nhánh (mặc định: main)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .bounceClick(scaleDown = 0.96f) {
-                            if (!isCheckingUpdate) {
-                                isCheckingUpdate = true
-                                updateResult = null
-                                scope.launch {
-                                    updateResult = UpdateChecker.checkGitHubSha(githubRepo, githubBranch)
-                                    isCheckingUpdate = false
-                                }
-                            }
-                        }
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(InkBlack)
-                ) {
-                    Text(
-                        text = if (isCheckingUpdate) "Đang kiểm tra SHA..." else "Kiểm tra ngay",
-                        color = CardWhite,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
                 when (val res = updateResult) {
+                    null -> {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceCream)
+                                .padding(vertical = 14.dp)
+                        ) {
+                            Text(
+                                text = if (isCheckingUpdate) "Đang tự động kiểm tra bản mới..." else "Chạm Kiểm tra lại để cập nhật",
+                                color = InkMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
                     is UpdateCheckResult.UpToDate -> {
                         Column(
                             modifier = Modifier
@@ -863,7 +848,7 @@ fun SafetySettingsScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = res.commitMessage,
-                                color = InkMuted,
+                                color = Color(0xFF065F46),
                                 fontSize = 11.sp,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -900,7 +885,7 @@ fun SafetySettingsScreen(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(40.dp)
+                                    .height(42.dp)
                                     .bounceClick(scaleDown = 0.96f) {
                                         try {
                                             context.startActivity(
@@ -910,13 +895,13 @@ fun SafetySettingsScreen(
                                             Toast.makeText(context, "Không mở được trình duyệt", Toast.LENGTH_SHORT).show()
                                         }
                                     }
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(21.dp))
                                     .background(RevoOrange)
                             ) {
                                 Text(
-                                    text = if (res.releaseTag != null) "Tải bản ${res.releaseTag}" else "Mở GitHub tải bản mới",
+                                    text = if (res.releaseTag != null) "Tải ngay bản ${res.releaseTag}" else "Tải bản mới trên GitHub",
                                     color = CardWhite,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                             }
@@ -939,8 +924,32 @@ fun SafetySettingsScreen(
                             )
                         }
                     }
+                }
 
-                    null -> Unit
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
+                        .bounceClick(scaleDown = 0.96f) {
+                            if (!isCheckingUpdate) {
+                                isCheckingUpdate = true
+                                scope.launch {
+                                    updateResult = UpdateChecker.checkGitHubSha()
+                                    isCheckingUpdate = false
+                                }
+                            }
+                        }
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(SurfaceCream)
+                        .border(1.dp, DividerSoft, RoundedCornerShape(21.dp))
+                ) {
+                    Text(
+                        text = if (isCheckingUpdate) "Đang kiểm tra..." else "Kiểm tra lại",
+                        color = InkBlack,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

@@ -27,7 +27,13 @@ sealed class UpdateCheckResult {
 
 object UpdateChecker {
 
-    suspend fun checkGitHubSha(repoInput: String, branchInput: String): UpdateCheckResult =
+    const val DEFAULT_REPO = "luongnghia6799/LyangBike"
+    const val DEFAULT_BRANCH = "main"
+
+    suspend fun checkGitHubSha(
+        repoInput: String = DEFAULT_REPO,
+        branchInput: String = DEFAULT_BRANCH
+    ): UpdateCheckResult =
         withContext(Dispatchers.IO) {
             val repo = normalizeRepo(repoInput)
             if (repo.isBlank() || !repo.contains("/")) {
