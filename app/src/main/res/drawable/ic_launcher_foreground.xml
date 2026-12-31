@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm afternoon sun -->
+    <path
+        android:fillColor="#F9E268"
+        android:pathData="M70,34m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+    <!-- Rear wheel -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#16181D"
+        android:strokeWidth="4"
+        android:pathData="M34,66m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+    <!-- Front wheel -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#16181D"
+        android:strokeWidth="4"
+        android:pathData="M74,66m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+    <!-- Sage-green frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8AB661"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34,66 L50,66 L63,48 L44,48 Z M50,66 L44,48 M63,48 L74,66" />
+    <!-- Handlebar & Saddle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#16181D"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M40,44 L48,44 M60,44 L67,44" />
+</vector>
