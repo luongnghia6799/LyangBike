@@ -57,6 +57,7 @@ import com.biek.cycling.ui.theme.SurfaceCream
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -433,7 +434,7 @@ fun MiniRoutePreview(
     Canvas(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFF3F6F9))
+            .background(SurfaceCream)
     ) {
         if (points.size < 2) {
             val p = Path().apply {
@@ -485,5 +486,194 @@ fun MiniRoutePreview(
         )
         drawCircle(color = Color(0xFF4CAF50), radius = 5.5f, center = mapped.first())
         drawCircle(color = InkBlack, radius = 5.5f, center = mapped.last())
+    }
+}
+
+/**
+ * Real interactive 2D OpenFreeMap route viewer for the Ride Detail Dialog.
+ * Renders actual street map tiles underneath the GPS route with auto-fitted bounds,
+ * green Start marker and accent Finish marker.
+ */
+@Composable
+fun RideDetailMapPreview(
+    points: List<RoutePoint>,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val accentHex = String.format("#%06X", 0xFFFFFF and SkyRouteCore.hashCode().let {
+        val r = (SkyRouteCore.red * 255).toInt().coerceIn(0, 255)
+        val g = (SkyRouteCore.green * 255).toInt().coerceIn(0, 255)
+        val b = (SkyRouteCore.blue * 255).toInt().coerceIn(0, 255)
+        (r shl 16) or (g shl 8) or b
+    })
+
+    val mapView = remember {
+        val options = MapLibreMapOptions.createFromAttributes(context)
+            .textureMode(true)
+        MapView(context, options).apply {
+            onCreate(null)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> {
+                    mapView.onResume()
+                    mapView.invalidate()
+                }
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        mapView.onStart()
+        mapView.onResume()
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onStop()
+            mapView.onDestroy()
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(SurfaceCream)
+    ) {
+        AndroidView(
+            factory = {
+                mapView.getMapAsync { map ->
+                    map.uiSettings.apply {
+                        isCompassEnabled = false
+                        isLogoEnabled = false
+                        isAttributionEnabled = false
+                        isTiltGesturesEnabled = false
+                        isRotateGesturesEnabled = false
+                    }
+
+                    val fallbackCenter = LatLng(
+                        points.firstOrNull()?.lat ?: 10.7769,
+                        points.firstOrNull()?.lng ?: 106.7009
+                    )
+                    map.cameraPosition = CameraPosition.Builder()
+                        .target(fallbackCenter)
+                        .zoom(15.2)
+                        .build()
+
+                    map.setStyle(Style.Builder().fromUri("https://tiles.openfreemap.org/styles/bright")) { style ->
+                        val coords = points.map { Point.fromLngLat(it.lng, it.lat) }
+                        if (coords.size >= 2) {
+                            style.addSource(GeoJsonSource("detail-route-src", Feature.fromGeometry(LineString.fromLngLats(coords))))
+                            style.addLayer(
+                                LineLayer("detail-route-glow", "detail-route-src").withProperties(
+                                    lineColor(accentHex),
+                                    lineWidth(9f),
+                                    lineOpacity(0.28f),
+                                    lineCap(Property.LINE_CAP_ROUND),
+                                    lineJoin(Property.LINE_JOIN_ROUND)
+                                )
+                            )
+                            style.addLayer(
+                                LineLayer("detail-route-core", "detail-route-src").withProperties(
+                                    lineColor(accentHex),
+                                    lineWidth(4.5f),
+                                    lineCap(Property.LINE_CAP_ROUND),
+                                    lineJoin(Property.LINE_JOIN_ROUND)
+                                )
+                            )
+                        }
+
+                        if (coords.isNotEmpty()) {
+                            // Start marker (Green)
+                            style.addSource(GeoJsonSource("detail-start-src", Feature.fromGeometry(coords.first())))
+                            style.addLayer(
+                                CircleLayer("detail-start-ring", "detail-start-src").withProperties(
+                                    circleColor("#FFFFFF"),
+                                    circleRadius(8.5f)
+                                )
+                            )
+                            style.addLayer(
+                                CircleLayer("detail-start-dot", "detail-start-src").withProperties(
+                                    circleColor("#22C55E"),
+                                    circleRadius(5.5f)
+                                )
+                            )
+
+                            // Finish marker (Accent)
+                            style.addSource(GeoJsonSource("detail-end-src", Feature.fromGeometry(coords.last())))
+                            style.addLayer(
+                                CircleLayer("detail-end-ring", "detail-end-src").withProperties(
+                                    circleColor("#FFFFFF"),
+                                    circleRadius(8.5f)
+                                )
+                            )
+                            style.addLayer(
+                                CircleLayer("detail-end-dot", "detail-end-src").withProperties(
+                                    circleColor(accentHex),
+                                    circleRadius(5.5f)
+                                )
+                            )
+                        }
+
+                        // Auto-fit camera to the full route bounds if the ride moved
+                        if (points.size >= 2) {
+                            val minLat = points.minOf { it.lat }
+                            val maxLat = points.maxOf { it.lat }
+                            val minLng = points.minOf { it.lng }
+                            val maxLng = points.maxOf { it.lng }
+                            if ((maxLat - minLat) > 0.0002 || (maxLng - minLng) > 0.0002) {
+                                val bounds = LatLngBounds.Builder()
+                                    .include(LatLng(minLat, minLng))
+                                    .include(LatLng(maxLat, maxLng))
+                                    .build()
+                                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 56))
+                            } else {
+                                map.moveCamera(CameraUpdateFactory.newLatLngZoom(fallbackCenter, 16.0))
+                            }
+                        }
+                    }
+                }
+                mapView
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Subtle legend badge at bottom-left
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(10.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xD916171B))
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF22C55E))
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Xuất phát", color = CardWhite, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(SkyRouteCore)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Về đích", color = CardWhite, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }

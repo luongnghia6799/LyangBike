@@ -47,11 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.biek.cycling.model.RideRecord
+import com.biek.cycling.model.RoutePoint
 import com.biek.cycling.model.UserSettings
 import com.biek.cycling.ui.components.BarChartEntry
 import com.biek.cycling.ui.components.DistanceBarChart
 import com.biek.cycling.ui.components.GlassCard
 import com.biek.cycling.ui.components.MiniRoutePreview
+import com.biek.cycling.ui.components.RideDetailMapPreview
 import com.biek.cycling.ui.components.bounceClick
 import com.biek.cycling.ui.components.formatDuration
 import com.biek.cycling.ui.theme.CardWhite
@@ -87,7 +89,8 @@ private data class CalendarDayCell(
 fun StatsScreen(
     rides: List<RideRecord>,
     settings: UserSettings,
-    onDeleteRide: (Long) -> Unit
+    onDeleteRide: (Long) -> Unit,
+    onLoadFullPoints: (Long) -> List<RoutePoint> = { emptyList() }
 ) {
     var showMonthly by remember { mutableStateOf(false) }
     var selectedRide by remember { mutableStateOf<RideRecord?>(null) }
@@ -451,43 +454,35 @@ fun StatsScreen(
                         }
                     }
 
-                    MiniRoutePreview(
-                        points = ride.points,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(132.dp)
-                            .border(1.dp, DividerSoft, RoundedCornerShape(16.dp))
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DetailMetricBox("Thời gian", formatDuration(ride.durationSeconds), true, Modifier.weight(1f))
-                        DetailMetricBox("TB km/h", String.format(Locale.US, "%.1f", ride.avgSpeedKmh), false, Modifier.weight(1f))
-                        DetailMetricBox("Calo", "${ride.calories} kcal", false, Modifier.weight(1f))
+                    val fullPoints = remember(ride.id) {
+                        val loaded = onLoadFullPoints(ride.id)
+                        if (loaded.isNotEmpty()) loaded else ride.points
                     }
 
-                    Row(
+                    RideDetailMapPreview(
+                        points = fullPoints,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceCream)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Tốc độ đỉnh: ${String.format(Locale.US, "%.1f", ride.maxSpeedKmh)} km/h",
-                            color = InkBlack,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Uống nước: ${ride.waterSips} lần",
-                            color = RevoOrange,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                            .height(195.dp)
+                            .border(1.dp, DividerSoft, RoundedCornerShape(20.dp))
+                    )
+
+                    // Clean 2x2 Editorial Stat Grid
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DetailMetricBox("Thời gian", formatDuration(ride.durationSeconds), true, Modifier.weight(1f))
+                            DetailMetricBox("Tốc độ TB", String.format(Locale.US, "%.1f km/h", ride.avgSpeedKmh), false, Modifier.weight(1f))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DetailMetricBox("Tốc độ đỉnh", String.format(Locale.US, "%.1f km/h", ride.maxSpeedKmh), false, Modifier.weight(1f))
+                            DetailMetricBox("Calo tiêu hao", "${ride.calories} kcal", false, Modifier.weight(1f))
+                        }
                     }
 
                     Row(

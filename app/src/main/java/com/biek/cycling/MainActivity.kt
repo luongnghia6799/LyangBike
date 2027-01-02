@@ -183,7 +183,8 @@ private fun DapChieuRoot(app: BiekApp) {
                 StatsScreen(
                     rides = rides,
                     settings = settings,
-                    onDeleteRide = { app.rideDatabase.deleteRide(it) }
+                    onDeleteRide = { app.rideDatabase.deleteRide(it) },
+                    onLoadFullPoints = { app.rideDatabase.getFullPointsForRide(it) }
                 )
             }
         }
