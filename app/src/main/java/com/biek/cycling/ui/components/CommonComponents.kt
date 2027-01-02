@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.biek.cycling.ui.theme.AppThemeState
 import com.biek.cycling.ui.theme.BikeFrameSage
 import com.biek.cycling.ui.theme.CardSurface
 import com.biek.cycling.ui.theme.CardWhite
@@ -593,6 +594,13 @@ fun FloatingPillBottomNav(
     val innerPadPx = with(density) { 6.dp.toPx() }
     val slotWidthPx = if (barWidthPx > 0f) (barWidthPx - innerPadPx * 2) / pillTabs.size else 0f
 
+    val isDark = AppThemeState.isDark
+    val dockBg = if (isDark) Color(0xFF1F222C) else Color(0xFF16171B)
+    val dockBorder = if (isDark) Color(0xFF343948) else Color(0xFF2B2D35)
+    val hoverBg = if (isDark) Color(0xFF2F3444) else Color(0xFF2B2D35)
+    val activeIconInk = Color(0xFF141518) // Always crisp dark ink on CardWhite sliding capsule!
+    val inactiveIconInk = if (isDark) Color(0xFFB4B9C7) else Color(0xFF9EA2AD)
+
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -605,8 +613,8 @@ fun FloatingPillBottomNav(
                 .height(58.dp)
                 .shadow(8.dp, dockShape, spotColor = Color(0x33000000))
                 .clip(dockShape)
-                .background(Color(0xFF16171B))
-                .border(1.dp, Color(0xFF2B2D35), dockShape)
+                .background(dockBg)
+                .border(1.dp, dockBorder, dockShape)
                 .onSizeChanged { barWidthPx = it.width.toFloat() }
                 .pointerInput(pillTabs, selectedTab) {
                     val dragThresholdPx = with(density) { 8.dp.toPx() }
@@ -696,7 +704,7 @@ fun FloatingPillBottomNav(
                         .height(44.dp)
                         .graphicsLayer { translationX = hoverOffsetX }
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFF2B2D35))
+                        .background(hoverBg)
                 )
             }
 
@@ -734,9 +742,9 @@ fun FloatingPillBottomNav(
 
                     val iconTint by animateColorAsState(
                         targetValue = when {
-                            isActive -> InkBlack
+                            isActive -> activeIconInk
                             isHovered -> CardWhite
-                            else -> Color(0xFF9EA2AD)
+                            else -> inactiveIconInk
                         },
                         animationSpec = tween(durationMillis = 130),
                         label = "splitNavTint"
