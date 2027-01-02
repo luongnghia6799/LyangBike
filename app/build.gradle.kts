@@ -31,8 +31,8 @@ android {
         applicationId = "com.biek.cycling"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
 

@@ -53,6 +53,7 @@ import com.biek.cycling.ui.theme.InkBlack
 import com.biek.cycling.ui.theme.SkyRouteCore
 import com.biek.cycling.ui.theme.SkyRouteGlow
 import com.biek.cycling.ui.theme.SunYellow
+import com.biek.cycling.ui.theme.SurfaceCream
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -218,7 +219,7 @@ fun OsmRideMap(
     }
 
     Box(
-        modifier = modifier.background(Color(0xFFF3EFE6))
+        modifier = modifier.background(SurfaceCream)
     ) {
         AndroidView(
             factory = {

@@ -137,7 +137,11 @@ private fun DapChieuRoot(app: BiekApp) {
         permissionLauncher.launch(perms.toTypedArray())
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SurfaceCream)
+    ) {
         // Keep visited tabs alive in memory (especially MapLibre MapView!) so switching tabs is 0ms silky smooth!
         TabContainer(visible = selectedTab == AppTab.HOME) {
             HomeScreen(

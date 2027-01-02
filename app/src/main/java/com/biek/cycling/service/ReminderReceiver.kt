@@ -18,8 +18,19 @@ class ReminderReceiver : BroadcastReceiver() {
                 ReminderScheduler.scheduleDailyReminder(context, settings.reminderHour, settings.reminderMinute)
             }
             ACTION_AFTERNOON_REMINDER -> {
-                val todayIso = toIsoDayOfWeek(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
-                if (todayIso in settings.reminderDays) {
+                val now = Calendar.getInstance()
+                val todayIso = toIsoDayOfWeek(now.get(Calendar.DAY_OF_WEEK))
+                val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                val targetMinutes = settings.reminderHour * 60 + settings.reminderMinute
+                val withinWindow = kotlin.math.abs(nowMinutes - targetMinutes) <= 45
+
+                val dayKey = "${now.get(Calendar.YEAR)}-${now.get(Calendar.DAY_OF_YEAR)}"
+                val sp = context.getSharedPreferences("dap_chieu_prefs", Context.MODE_PRIVATE)
+                val alreadyShownToday = sp.getString("last_reminder_day", "") == dayKey
+
+                // Guard against stale overnight Doze-deferred alarms firing at the wrong hour (e.g. 08:10 for 16:00)
+                if (todayIso in settings.reminderDays && withinWindow && !alreadyShownToday) {
+                    sp.edit().putString("last_reminder_day", dayKey).apply()
                     ReminderScheduler.showAfternoonNotification(context, isTest = false)
                 }
                 ReminderScheduler.scheduleDailyReminder(context, settings.reminderHour, settings.reminderMinute)
